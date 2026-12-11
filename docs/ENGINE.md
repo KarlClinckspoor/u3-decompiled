@@ -90,7 +90,7 @@ Every address is a symbol and every label has a name, so code can be added or re
 `tools/shift.py` inserts odd amounts of NOPs into each program module, rebuilds, and checks
 that only addresses moved ([../README.md](../README.md), `tools/shift.py` docstring). Its own
 docstring names its blind spot: "an address the source still writes as a number keeps its
-value in both builds". Two such numbers are listed in section 17 (items 13 and 14). Memory
+value in both builds". Two such numbers are listed in section 18 (items 13 and 14). Memory
 with two meanings carries labels for both (section 4).
 
 ---
@@ -157,7 +157,7 @@ from ULTIMA (inferred: no `int 10h` AH=0 outside ULTIMA; section 6).
 `RunMainMenu` (@13A0). `JourneyOnward` (@1437) refuses without a party, with a "strange disk",
 or with no active player, and otherwise chain-loads EXODUS.BIN. It does not write PARTY.ULT
 itself; forming or dispersing a party does (`ORGANIZE.ASM` `FormParty` @1792,
-`DisperseParty` @18DF). See section 17 item 2 for MAP.md's different account.
+`DisperseParty` @18DF). See section 18 item 2 for MAP.md's different account.
 
 ### EXODUS.BIN `StartUp` (@24C4)
 
@@ -494,7 +494,7 @@ animates its demonstration with its own `AnimateDemo` (`CREATE.ASM` @1D71).
 Four EXODUS routines point DS at the screen to invert areas: three in `PARTY.ASM` (from @717C,
 @71C6 `FlashView`, @71F0) and one in `ENDING.ASM` (@A496), each `mov ds, word ptr ds:[4F39h]`.
 `FlashView` inverts the 176 x 176-pixel map window and is called in pairs around a sound
-(`PARTY.ASM` @71C1 header). The address is written as a number; see section 17 item 13.
+(`PARTY.ASM` @71C1 header). The address is written as a number; see section 18 item 13.
 
 ### The 3D dungeon view
 
@@ -680,7 +680,7 @@ it reaches the centre.
 `SpawnMonster` (@22A5), on Sosaria only, fills a free slot with a kind from `SpawnTiles`
 (1965), chosen as `rnd(13) AND rnd(13)`, at a random cell outside the party's row and column,
 only on its own ground (grass or water), hostile (`MonTalk` 0C0h). The odds: MECHANICS 12 and
-section 17 item 10.
+section 18 item 10.
 
 ### In combat
 
@@ -820,11 +820,225 @@ What the repository supports:
   differences in EXODUS (PLAN 2.2).
 
 MECHANICS 15.3 puts comparisons with the Apple II original out of scope, and so does this
-document.
+document. Section 17 compares the program with Ultima II's in detail.
 
 ---
 
-## 17. Open questions / unverified
+## 17. Changes since Ultima II
+
+How the PC Ultima III program differs, as software, from the PC Ultima II program ULTIMAII.EXE.
+Section 16 already says that no code is shared and names the habits the two have in common; this
+section summarises that and adds the rest. The changes a player sees are in
+[MECHANICS.md](MECHANICS.md) 16, and what was new for the decompilation work is in
+[LESSONS-DECOMPILATION.md](LESSONS-DECOMPILATION.md) 2. **Citations**: "u2 ENGINE 9" is section 9
+of the sister repository u2-decompiled's docs/ENGINE.md, and a routine after it is in that
+repository's `src/`; "here" is a section of this document and a routine in this repository's
+`src/`. Each line is tagged **New**, **Kept**, **Changed** or **Removed**.
+
+### Platform and toolchain
+
+- **Kept.** Both rebuild byte for byte with MASM 4.00 (3.00 gives the same bytes) and LINK 3.05
+  (u2 ENGINE 1; here 1).
+- **Changed.** U2 is one MZ EXE whose build ends with a post-link step that copies in the remains
+  of a 1989 protection envelope; U3 is four COM-style images written from offset 0100, with no
+  envelope (u2 ENGINE 1, `tools/postlink.py`; here 1, LESSONS-DECOMPILATION 2).
+- **Changed.** U2 is a transliteration of the Apple II 6502 program (`stc; cmc; sbb` for SBC,
+  "zero page" variables, page-aligned buffers); U3 is hand-written 8086 with save-all prologues
+  and `lea` for addresses, credited to James R. Van Artsdalen (u2 ENGINE 16; here 16, PLAN 2.3).
+  A count made for this section: `cmc` occurs on 159 lines of u2's `src/` and on none of this
+  repository's.
+- **Kept.** DOS 1.x style: FCB files in the current directory, BIOS keyboard, CGA only, no DOS
+  memory calls, no EXEC (u2 ENGINE 13, 15; here 9, 13, 15).
+- **Changed.** DOS calls: U2 uses 0Fh, 10h, 1Ah and the random block functions 27h/28h, all in
+  `TEXTIO.ASM` `ReadWriteFile`; U3 uses 0Fh, 10h, 14h, 15h (sequential read and write), 1Ah, 29h
+  (parse a name), 2Ah and 2Ch (date and time) and 33h (break checking) (u2 ENGINE 9, 15; here 9).
+- **New.** U3 writes the Ctrl-Break and critical-error vectors itself (an `iret` and "retry")
+  (here 2, `INTRO.ASM` `StartUp`). U2 sets no vector: its only `int 21h` calls are the four in
+  `TEXTIO.ASM` `ReadWriteFile` (u2 ENGINE 9) **(inferred** from a search of u2's `src/`**)**.
+- **Changed.** U2 never returns to DOS (u2 ENGINE 2, "Shutdown"); U3 returns only when BOOTUP.BIN
+  cannot be opened (here 13, `INTRO.ASM` `StartUp_ChainLoad`). **Kept**: both end the game in an
+  endless loop.
+
+### Program structure and size
+
+- **Changed.** One program became three plus an overlay. ULTIMAII.EXE holds title, menu,
+  character creation and game, and creation restarts it with `call ProgramEntry` (u2 ENGINE 2,
+  `CHARGEN.ASM` `CreateCharacter`). U3's ULTIMA.COM (intro), BOOTUP.BIN (menu, roster, creation)
+  and EXODUS.BIN (game) each read the next file over themselves through a planted `int 21h`, and
+  DUNGEON.DAT is a code overlay (here 1, 2, `TITLE.ASM` `JourneyOnward`).
+- **Changed.** Size: U2 is code 0100-740B plus 16B0h bytes of data, in 19 modules (u2 ENGINE 1);
+  U3 is 36692 + 19572 + 44234 + 1866 bytes in 25 program modules and one shared library (here 1).
+- **Changed.** U2 has a CODE and a DATA segment in one group, with DS = load + 0741h and its own
+  stack segment (u2 ENGINE 1, 4); U3 has one segment, CS = DS = ES = SS (here 1).
+- **New.** One library source (screen, text, keyboard, files, sound, random numbers) assembled into
+  three programs (here 1, `LIB.INC`). U2, a single program, has nothing to share.
+- **Kept.** A turn is a ring of jumps that every command handler ends by jumping into (u2 ENGINE 3,
+  `MAIN.ASM` `EndCommand`; here 3, `LOOP.ASM` `MainLoop`). **Changed**: U2's `MainLoop` resets SP
+  to 100h every turn, so stray return addresses are harmless; U3 sets SP once and its shared error
+  exits leave words behind (u2 ENGINE 3; here 3, "The stack"). Both have a 256-byte stack.
+- **Changed.** Dispatch: U2 has one 26-entry letter table, `CmdJumpTbl`, reached by its only
+  indirect branch (u2 ENGINE 3, `MAIN.ASM` `DispatchCommand`); U3 has a 33-entry table of BIOS key
+  words per mode searched with `repne scasw`, and jump tables for spells, dungeon events, shops and
+  fountains (here 3, 12, `EXDATA.ASM` `ReadCommand`).
+
+### Memory and overlays
+
+- **New.** A code overlay: DUNGEON.DAT is loaded over the map buffer in a dungeon and called with
+  `call near ptr MapBuf` (here 4, 6, `DUNEVENT.ASM` `DrawDungeon`). U2 has no overlay and keeps one
+  map in a fixed buffer (u2 ENGINE 13).
+- **New.** Memory with two uses: the start-up code becomes the view, combat-map and picture buffer,
+  and town speeches share memory with dungeon messages (here 4, `WORLD.ASM` `StartUp`). U2's
+  buffers are fixed offsets after its data (u2 ENGINE 4).
+- **Changed.** The layout contract: U2 depends on 256-byte-aligned map and shape buffers, an Apple
+  II habit (u2 ENGINE 13); U3 depends on addresses fixed between programs, BOOTUP's jump through
+  1328h and the overlay's reads of 900h and 132Ah (here 2, 18 items 13-14).
+- **Kept.** Only one map is in memory; every place is reloaded into the same buffer (u2 ENGINE 13;
+  here 5, 13).
+
+### Data files and formats
+
+- **Changed.** A place is one .ULT file (64 x 64 map, 32 creature slots, speeches, whirlpool and
+  moons, loaded as 1228h bytes) instead of three files MAP, MON and TLK named by a letter, the era
+  and the place type (u2 ENGINE 9, `LOAD.ASM` `LoadMapAndMonsters`, `LoadTalkFile`; here 4, 5,
+  [FORMATS.md](FORMATS.md) 3).
+- **Changed.** Characters: ROSTER.ULT (20 records of 64 bytes) and PARTY.ULT (an 18-byte header and
+  four records) replace the single 256-byte PLAYER record (u2 ENGINE 4; here 4,
+  [FORMATS.md](FORMATS.md) 6).
+- **Changed.** Graphics: SHAPES.ULT (80 tiles of 64 bytes, second animation frames included) and
+  a font, CHARSET.ULT, replace 64 tile records of 42h bytes in the data segment and the MONSTERS
+  file of 4 x 4 blocks for the 3D view; whole screens are .IBM files instead of PIC files (u2
+  ENGINE 4, 9; here 6, [FORMATS.md](FORMATS.md) 2).
+- **New.** Combat maps, CNFLCT files of 0B0h bytes (an 11 x 11 map and start positions), and the
+  intro's DEMO, MOVES, ANIMATE and NAME data (here 2, 4).
+- **Kept.** A map byte is a tile number times 4 (u2 ENGINE 5; here 5).
+
+### World representation
+
+- **Kept.** 64 x 64 bytes row by row, with a flag that makes the outdoor map wrap and gives towns
+  an edge of grass: U2's `OffMapTile`, U3's `MapWraps` (u2 ENGINE 5; here 5, `VIEW.ASM`
+  `BuildView`).
+- **Kept.** Creatures are written into the map and keep the byte under them, so the view needs no
+  overlay (u2 ENGINE 4; here 4, `WORLD.ASM` `MoveMonsters`).
+- **Changed.** A creature slot has five fields (tile, under, x, y, talk) instead of eight (x, y,
+  hit points, tile, under, mood, two step bytes); hit points exist only in the combat arrays
+  (u2 ENGINE 4; here 4).
+- **Changed.** U2 builds the file name from the era and the tile, so every place of one kind in an
+  era opens the same map; U3 looks the position up among 19 entrances in `MapPosTbl` (u2 ENGINE 5,
+  `CMDAL.ASM` `CmdEnter`; here 5, `LOOP.ASM` `CmdEnter`).
+- **Changed.** Dungeon cells: 8 levels instead of 16, and the low nibble holds an event instead of
+  the low 3 bits a monster kind (u2 ENGINE 5; here 5).
+- **Removed.** Space as three coordinates and a planet table (u2 ENGINE 5, `SPACE.ASM`
+  `FindOrbit`). **New**: moons, moon gate, Dawn and whirlpool as state inside the outdoor map file
+  (here 5, `WORLD.ASM` `AdvanceMoons`).
+
+### Rendering and video modes
+
+- **Kept.** CGA mode 4, palette 1, written straight into video memory (u2 ENGINE 6; here 6).
+- **Changed.** U2 switches to text mode 1 for the title, menu, character creation and Ztats (u2
+  ENGINE 6, `SCREEN.ASM` `SetTextMode`); U3 stays in mode 4, set once by ULTIMA (here 6,
+  `INTRO.ASM` `SetGraphicsMode`).
+- **Changed.** U2 prints through BIOS `int 10h` AH=9 with strings inline after the call (u2 ENGINE
+  6, `TEXTIO.ASM` `PrintChar`, `PrintInline`); U3 draws its own 8 x 8 font and passes strings by
+  pointer (here 6, `LIB.INC` `PutChar`, `VIEW.ASM` `PrintMsg`).
+- **Changed.** U2's map window is 20 x 10 tiles with two caches so that only changed tiles are
+  redrawn (u2 ENGINE 6, `MAPVIEW.ASM` `UpdateMapView`); U3's is 11 x 11, redrawn in full on every
+  keyboard poll, with cells out of sight blanked (here 3, 6, `LIB.INC` `DrawView`, `VIEW.ASM`
+  `BuildView`).
+- **Changed.** Scan lines: a segment per line in U2 (`CgaLineSegTbl`), an offset per line in U3
+  (`ScreenRowTbl`) (u2 ENGINE 6; here 6).
+- **Changed.** The 3D view: U2 draws wireframe lines (Bresenham) up to depth 7 and the nearest
+  monster (u2 ENGINE 6, `VIEW3D.ASM` `DrawViewLine`, `DrawViewMonster`); U3's overlay draws striped
+  walls and boxes up to 3 cells, with no monsters (here 6, `DUNGEON.ASM` `DrawDungeonView`).
+- **Kept.** Animation rewrites tile bitmaps in place: U2 water and force field, U3 also lava, moon
+  gates, flags and two-frame figures (u2 ENGINE 4, `SCREEN.ASM` `RotateTileUp`; here 6, `LIB.INC`
+  `ScrollTile`, `SwapFrames`).
+
+### Input and timing
+
+- **Kept.** BIOS `int 16h` only (u2 ENGINE 7; here 7).
+- **Changed.** U2's `ReadKey` turns the arrows into codes 0Eh, 19h, 05h, 17h, handles Ctrl-S and the
+  speed keys itself and empties the buffer after every key (u2 ENGINE 7, `TEXTIO.ASM` `ReadKey`);
+  U3 compares whole key words, scan code included, and keeps type-ahead except where `FlushKeys`
+  empties it (error exits, the start of a fight) (here 7, `LIB.INC` `ReadKey`, `PARTY.ASM`
+  `FlushKeys`).
+- **Changed.** The idle pass: 40h x 256 keyboard polls in U2, 5 seconds of DOS time in U3 (u2 ENGINE
+  3, `MAIN.ASM` `MainLoop`; here 3, `EXDATA.ASM` `ReadCommand`).
+- **Removed.** The saved speed setting and its delay table (u2 ENGINE 3, `START.ASM`
+  `CalcDelayTbl`). U3 has only fixed busy loops (here 3) **(inferred:** no speed variable in this repository's
+  source**)**. **Kept**: animation, sound and delays depend on the CPU in both.
+
+### Sound
+
+- **Changed.** U2 programs PIT channel 2 for square-wave tones (u2 ENGINE 8, `SOUND.ASM`
+  `StartTone`); U3 toggles bit 1 of port 61h in timed loops and never touches the timer, through a
+  table of 12 effects (here 8, `LIB.INC` `Sound`).
+- **Changed.** Sound is toggled by the Volume command (`SoundOn`) instead of Ctrl-S inside the key
+  routine (u2 ENGINE 8; here 8, `LOOP.ASM` `CmdVolume`).
+
+### Save format
+
+- **Changed.** U2's own data files are the save: `SaveGame` writes the Earth map, its monster file
+  and PLAYER (u2 ENGINE 9, `LOAD.ASM` `SaveGame`); U3 writes SOSARIA.ULT (map, creatures, moons)
+  and PARTY.ULT, and BOOTUP writes ROSTER.ULT (here 9, `WORLD.ASM` `SaveSosaria`). **Kept**: town
+  and dungeon files are never written, and a save is a raw memory dump.
+- **New.** A save on every death, always with `Location = 0` (here 9, `PARTY.ASM` `SaveGame`); U2's
+  `PlayerDies` writes nothing (u2 MECHANICS 11.4, `MAIN.ASM` `PlayerDies`).
+
+### Conversation
+
+- **Kept.** No script language: one fixed line per person, chosen by a byte of its slot (u2 ENGINE
+  10; here 10).
+- **Changed.** U2 reads string n from a separate TLK file by counting zeros (u2 ENGINE 10,
+  `SHOPS.ASM` `PrintTalkString`); U3 takes speech n from a word table at the start of `MapText`,
+  part of the map file (here 10, `EQUIP.ASM` `CmdTransact`).
+- **Changed.** Shops: U2 chooses by the quarter of the map and the town type (u2 ENGINE 10,
+  `SHOPS.ASM` `ShopDispatch`); U3 by the party's y AND 7 through `ShopCmds`, west-facing counters
+  being the horse seller (here 10).
+
+### Creature AI
+
+- **Kept.** Greedy movement with no pathfinding: a diagonal step, else vertical, else horizontal
+  (u2 ENGINE 11, `INPUT.ASM` `MonsterStepToward`; here 11, `WORLD.ASM` `MoveMonsters`).
+- **Changed.** U2's map monsters attack and cast from the map loop, and dungeon monsters walk and
+  strike in the maze (u2 ENGINE 11); U3's map creatures only move, fire (dragons, pirates) or start
+  a fight, a second AI runs the foes on the combat map, and the dungeon has none (here 11,
+  `COMBAT.ASM` `FoesTurn`).
+- **Changed.** U2 picks a spawn's kind from a rotation counter saved in PLAYER (u2 ENGINE 11,
+  `MAIN.ASM` `SpawnMonster`); U3 draws it at random (here 11, `WORLD.ASM` `SpawnMonster`).
+
+### Random number generator
+
+- **Changed.** U2: a 6-byte lagged add-with-carry generator seeded from the low byte of the BIOS
+  tick (at most 256 different games), returning a byte that callers mask (u2 ENGINE 14,
+  `TEXTIO.ASM` `Random`). U3: a 128-bit additive generator seeded from the DOS date and time,
+  returning its top byte modulo n (here 14, `LIB.INC` `Random`).
+- **Changed.** U2 draws no random number while it waits for a key on a map (u2 ENGINE 14); U3's
+  wind and whirlpool draw them during the wait, so the sequence also depends on how long the
+  player waits (here 3, 14, `LIB.INC` `WindUpdate`, `PARTY.ASM` `MoveWhirlpool`) **(inferred)**.
+- **Removed.** U2's second generator for the star field, `StarRnd` (u2 ENGINE 14, `SPACE.ASM`
+  `StarRnd`).
+
+### Copy protection
+
+- **Changed.** U2 runs none; what remains is the envelope tail, never executed, and disk prompts
+  jumped over by the 1989 patch (u2 ENGINE 15). U3 keeps a track-9 disk check in its library whose
+  first bytes were overwritten with `mov al, n / ret`, and BOOTUP's scenario-disk prompt starts
+  with a `ret` (here 15, `LIB.INC` `DiskCheckStub`, `CREATE.ASM` `AskScenarioDisk`). In both, who
+  made the patch is open.
+
+### How much carried over
+
+- **No code.** "Nothing is shared with ULTIMAII.EXE (checked by byte runs)", and U2's symbol names
+  did not transfer (PLAN 2.2; here 16). The assembler fingerprints differ too: 113 `EB xx 90`
+  jumps in U2 against 1, 2 and 6 in the three U3 programs (PLAN 2.4).
+- **Design habits** that both programs show: packed BCD for visible numbers (u2 ENGINE 12; here
+  12), 64 x 64 maps of tile x 4 bytes with 32 creature slots written into the map (u2 ENGINE 4, 5;
+  here 4, 5), shops chosen by position, towns reloaded on every visit, FCB files and CGA mode 4
+  palette 1. Since no code is shared, these are carried-over design, not code **(inferred)**.
+
+---
+
+## 18. Open questions / unverified
 
 Contradictions first (docs against code, or docs against each other), then open questions.
 
@@ -883,7 +1097,7 @@ Contradictions first (docs against code, or docs against each other), then open 
    ULTIMA.COM, BOOTUP.BIN, EXODUS.BIN without DUNGEON.DAT.
 10. **Odds in code comments against MECHANICS.** `WORLD.ASM` `SpawnMonster` says "7 in 135" and
     `COMBAT.ASM` `FoesTurn` "one time in three"; FINDINGS says chest poison and gas traps come
-    "about 1 in 256". MECHANICS (conventions, 12 and 16) computes 7/256, 1/4 and about 1 in 515
+    "about 1 in 256". MECHANICS (conventions, 12 and 17) computes 7/256, 1/4 and about 1 in 515
     from how `Random` reduces. MECHANICS states the disagreement itself; the source comments and
     FINDINGS were not updated.
 11. **PLAN 2.1** says each program hooks int 23h/24h, "turns Ctrl-Break checking off, and seeds

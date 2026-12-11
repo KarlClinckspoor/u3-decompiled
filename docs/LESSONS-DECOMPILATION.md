@@ -71,7 +71,7 @@ PLAN.md section 1 lists twelve lessons from Ultima I and II. Three decided how t
   shared between programs. Every candidate was checked against its use (HANDOFF,
   "Relocatable").
 - **A shifted build has never been played.** That play test is what would catch what the
-  surveys missed. Writing ENGINE.md turned up two likely misses (ENGINE.md section 17): four
+  surveys missed. Writing ENGINE.md turned up two likely misses (ENGINE.md section 18): four
   flash routines that read the screen segment from a fixed address, and DUNGEON.DAT reading
   EXODUS's scan-line table at a fixed 132Ah, which shift.py's padding after the entry vector
   moves. Both are inferred, not tested.
@@ -90,7 +90,7 @@ PLAN.md section 1 lists twelve lessons from Ultima I and II. Three decided how t
   six more bugs in FINDINGS.md while it was written, such as the temple healing the dead. Its
   checker (`tools/ccheck.py`) checks anchors, strings, calls and tables, not logic.
 - **Docs drift fast.** Writing ENGINE.md found module names, label styles and file names in
-  HANDOFF, MAP.md and FORMATS.md that later passes had changed (ENGINE.md section 17). A naming
+  HANDOFF, MAP.md and FORMATS.md that later passes had changed (ENGINE.md section 18). A naming
   or module pass should end with a search of the docs for the old names.
 
 ## 6. What is still open
@@ -98,7 +98,7 @@ PLAN.md section 1 lists twelve lessons from Ultima I and II. Three decided how t
 - **Play the shifted build**, and check the two likely relocation misses above.
 - **Whether Origin or GOG removed the copy protection**: needs an original disk.
 - **The character record against a real save** (HANDOFF "Next steps" 2).
-- **About a dozen mechanics questions** that need play (MECHANICS.md section 16), and the
+- **About a dozen mechanics questions** that need play (MECHANICS.md section 17), and the
   FINDINGS.md items marked unverified.
 - **Add to this file as work goes on**: a lesson belongs here when it would change how the next
   decompilation is planned.
