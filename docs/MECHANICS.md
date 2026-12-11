@@ -50,7 +50,8 @@ Contents: [1 Overview](#1-overview--core-game-loop) ·
 [11 Survival](#11-survival-food-hp-healing-poisonstatus-death-ashes--resurrection) ·
 [12 RNG](#12-random-number-generation) · [13 Quest](#13-quest-structure--endgame) ·
 [14 Commands](#14-commands) · [15 Bugs & quirks](#15-notable-bugs-quirks-dead-code--pc-port-differences) ·
-[16 Open questions](#16-open-questions--unverified)
+[16 Changes since Ultima II](#16-changes-since-ultima-ii) ·
+[17 Open questions](#17-open-questions--unverified)
 
 ---
 
@@ -1539,11 +1540,249 @@ neither); Lord British raises maximum hit points for experience instead of selli
 damage is a ranged random number plus a location surcharge instead of U2's bit-subset of a running total; armour
 lowers the foes' hit chance to 8/(16 + armour) instead of (8 − armour)/16; attributes are converted to binary for
 most uses (U2 used BCD-as-binary throughout); foes die at exactly 0 hit points (U2's survived at 0); fights moved to a
-separate tactical map with a party of four.
+separate tactical map with a party of four. Section 16 lists every change in detail.
 
 ---
 
-## 16. Open questions / unverified
+## 16. Changes since Ultima II
+
+What a player of the PC Ultima II finds different in Ultima III, read from the code on both sides. Section 15.4
+gives the main rule departures in one paragraph; this section expands it and adds the rest. **Citations**: "u2"
+is the sister repository u2-decompiled (`u2 7.5` is section 7.5 of its docs/MECHANICS.md, `u2 MOVE.ASM:CheckStep`
+a routine in its `src/`); "here" is a section of this document and a routine in this repository's `src/`
+(`exodus/` unless another program folder is written). Tags: **New**, **Kept**, **Changed**, **Removed**.
+
+The five a player notices first:
+
+1. **A party of four fights on a separate tactical map**, not one character on the world map (u2 4, 10,
+   `CMDAL.ASM:CmdAttack`; here 4.1, 10, `COMBAT.ASM:StartCombat`).
+2. **Time doors and space flight are gone**; moon gates and a whirlpool to a second world replace them (u2 7.5,
+   7.7; here 1.3, 7.5).
+3. **Healing exists**: hit points and magic points regenerate, temples, fountains and spells heal, and temples and
+   spells raise the dead (u2 11.2: none of these; here 11.1, 11.3, 6.6).
+4. **The quest is collected, not bought**: marks from rods, cards from shrines, Exotics dug up, and the end is
+   four cards inserted into Exodus, with no final fight (u2 13; here 13).
+5. **Magic is by class and magic points**, 16 spells a school that work in fights, instead of bought charges
+   cast only underground (u2 5.1, 5.2; here 5.1-5.4).
+
+### 16.1 World and travel
+
+- **Changed.** One world, Sosaria, with 12 towns and castles and 7 dungeons at fixed entrances, replaces Earth in
+  five eras plus nine planets (u2 7.1, `LOAD.ASM:LoadMapAndMonsters`; here 7.1, `LOOP.ASM:CmdEnter`).
+- **Removed.** Time doors and time travel (u2 7.5, `DUNGEON.ASM:MoveTimeDoor`, `MOVE.ASM:EnterTimeDoor`).
+- **New.** Moon gates: the gate stands at the spot of moon 1's phase and leads to the spot of moon 2's (here 1.3,
+  `WORLD.ASM:AdvanceMoons`, `ITEMS.ASM:MoonGateJump`). Like U2's door it cycles between fixed spots on a turn
+  count, and the count decides where it leads **(inferred)**.
+- **Removed.** The rocket, the plane, space flight, hyperwarp and the planets (u2 7.4, 7.7, `CMDAL.ASM:CmdLaunch`,
+  `SPACE.ASM:SpaceFlight`). U3 has the horse and the frigate only (here 7.4, `LOOP.ASM:CmdBoard`).
+- **New.** Ambrosia, a second world reached and left only through a moving whirlpool, which also sinks frigates
+  (here 7.5, 7.6, `WORLD.ASM:Whirlpool`, `PARTY.ASM:MoveWhirlpool`).
+- **New.** Dawn, a town that exists only while both moons line up, the only seller of +2 and +4 goods (here 1.3,
+  6.5, 7.7).
+- **New.** Wind: no sailing in a calm or into the wind (here 7.2, 7.5, `PARTY.ASM:AgainstWind`). U2's frigate sails
+  any water (u2 7.3, `MOVE.ASM:CheckStep`).
+- **Changed.** Boarding needs nothing; U2 wanted a blue tassle (frigate), skull key (plane), ankh (rocket) (u2 7.4,
+  `CMDAL.ASM:CmdBoard`; here 7.4).
+- **Changed.** Riding makes every creature act on every other move, at no extra food; U2's horse left only slow
+  monsters behind and ate double food a step (u2 7.4, 11.1, `MAIN.ASM:OutdoorMonsters`; here 1.2,
+  `WORLD.ASM:MonTurn`). Horses cost 200 gold a member at a west-facing counter, not a price from Intelligence +
+  Charisma (u2 6.4, `SHOPS.ASM:ShopTransport`; here 6.6, `TOWNS.ASM:ShopHorses`).
+- **Changed.** Hazards: no marsh (U2: 5 HP a step); force fields cost 99 to the first member without the Mark of
+  Force and stop the party (U2: 1000 unless the ring); lava is new, 50 without the Mark of Fire (u2 7.3,
+  `MOVE.ASM:CheckStep`; here 7.2, `PARTY.ASM:CheckTerrain`; FORMATS.md 2 lists no marsh shape).
+- **Changed.** E)nter tests the entrance, not the vehicle, so a mounted party may enter; U2 said "-ONLY ON FOOT!"
+  (u2 7.2, `CMDAL.ASM:CmdEnter`; here 7.3, `LOOP.ASM:CmdEnter`) **(inferred**, not tried**)**.
+- **Kept.** Towns, castles and dungeons reload on every visit; only the outdoor map (in U2, Earth's) and its
+  monsters are saved (u2 7.6, `LOAD.ASM:SaveGame`; here 4.9, 7.3, `WORLD.ASM:SaveSosaria`).
+- **Changed.** The whole-map view is a gem, P)eer, at 2 x 2 pixels a cell, which in a dungeon also shows secret
+  doors; U2's magic helm, V)iew, drew 4 x 2 (u2 5.4, `CMDMZ.ASM:CmdView`; here 7.8, 8.6, `LOOP.ASM:CmdPeer`).
+- **Changed.** Negate Time is a powder bought at the Guild: creatures neither move nor spawn for 10 turns and foes
+  miss 10 rounds. U2's strange coin, from thieves, stopped only monster steps for 20 turns (u2 5.4,
+  `CMDMZ.ASM:CmdNegateTime`; here 1.4, 6.6, `ITEMS.ASM:CmdNegate`).
+
+### 16.2 Character creation and stats
+
+- **New.** Up to four characters from a roster of 20; U2 allowed one per PLAYER file ("NOT A BLANK PLAYER DISK")
+  (u2 2.1, 10, `CHARGEN.ASM:CreateCharacter`; here 2.1, 10.4, `bootup/ORGANIZE.ASM:FormParty`).
+- **Changed.** Four attributes from 50 points, 5-25 each, replace six (with Agility, Stamina, Charisma) from 90,
+  at least 10 each (u2 2.1, `CHARGEN.ASM:SpendAttrPoints`; here 2.1, `bootup/CREATE.ASM:EnterCharacter`).
+- **Removed.** Sex, race and class bonuses (U2: +5 to +15) (u2 2.2; here 2.1).
+- **Changed.** Every attribute matters (Strength damage; Dexterity hits, steals, traps; Intelligence and Wisdom
+  magic points); in U2 Stamina and Wisdom did nothing and Charisma and Intelligence only set prices (u2 2.4; here
+  2.3).
+- **Changed.** Eleven classes instead of four, and the class, not Strength or Agility, limits weapons and armour
+  (u2 4.2, 4.4, `CMDMZ.ASM:CmdReady`, `CmdWear`; here 2.5, `ACTIONS.ASM:MaxWeaponTbl`).
+- **Changed.** Race caps what the shrines can raise (U2: no effect); Bobbit and Fuzzy replace Hobbit; sex gains
+  Other, still with no effect (u2 2.4; here 2.1, 2.4, `ITEMS.ASM:RaceStatMax`).
+- **Changed.** A new character has 150 hit points, food and gold and owns a dagger and cloth; U2's had 400 of each
+  and nothing else (u2 2.3; here 2.2, `bootup/CREATE.ASM:CreateChar_Accept`).
+- **Changed.** Lord British adds 100 to the **maximum** hit points, free, once experience allows, up to 2550, past
+  550 only with the Mark of Kings. U2's kings sold +300/+200/+100 current hit points for 50 gold, without limit to
+  9999, and U2 has no maximum (u2 9.3, 11.2, `CMDMZ.ASM:CmdTransact`; here 3.2, `EQUIP.ASM:CmdTransact`).
+- **Changed.** Attributes rise at the Ambrosian shrines, one point per 100 gold in the shrine's attribute, up to
+  the race limit; U2's hotel clerk added 4 per 100 gold to a random one 6 times in 8, uncapped (u2 3.2,
+  `CMDMZ.ASM:CmdOffer`; here 3.3, `SHRINE.ASM:EnterShrine`).
+- **Kept.** Level is the experience's hundreds (U3 adds 1) and does almost nothing: U2 used it for Magic Missile,
+  U3 for Lord British's test (u2 3.1; here 3.1, 3.2).
+- **Changed.** Experience comes from a table per monster, to the killer, capped at 9999; U2 gave 1-4 or 0-7 and
+  wrapped at 9999 (u2 3.1, `CMDAL.ASM:Attack_Damage`; here 3.1, `ITEMS.ASM:AddExp`, `CMDTAB.ASM:FoeExp`).
+
+### 16.3 Combat
+
+- **New.** A fight moves to an 11 x 11 map with 1-8 foes of one kind (8 guards in towns and 8 foes in Castle
+  Exodus), played in rounds (here 4.1, 4.3, `COMBAT.ASM:StartCombat`, `CombatRound`). U2 fought on the map, one
+  blow a turn at one adjacent monster (u2 4).
+- **Changed.** A fight cannot be left: it ends in victory or death; in U2 you walked away (u2 4.11; here 4.8).
+- **Changed.** Kills give no gold: the creature leaves a chest, possibly trapped; U2 paid 1-17 gold and loot at
+  once (u2 3.1, 4.7, `CMDAL.ASM:Attack_Damage`; here 4.1, 6.8, `COMBAT.ASM:FightCreature`).
+- **New.** Missile weapons: sling and bows shoot along a line, a dagger is thrown; U2's bow and phaser struck only
+  the adjacent square (u2 4.2; here 4.4, `COMBAT.ASM:CCmdAttack`, `ShootLine`).
+- **Changed.** To hit: 127/256 land outright, the rest on a Dexterity roll (52-100 %); U2 hit when `(rnd >> 1) <
+  Agility` (12.5 % at 10) (u2 4.1; here 4.4, `COMBAT.ASM:AttackHit`).
+- **Changed.** Damage is random, `3 x weapon + 4 + rnd(Str) + Str/2`; U2's was fixed, `(8 x weapon + Str) >> 2`
+  (u2 4.1; here 4.4, `COMBAT.ASM:AttackHit`).
+- **Changed.** Weapons run Hand to Exotic with +2 and +4 axes, bows and swords; U2's light sword, phaser and quick
+  sword are gone (u2 4.2; here 6.2, `TEXT.ASM:WeaponPrices`). Armour gains +2 chain, +2 plate and Exotic and
+  loses reflect and power (u2 4.4; here 6.3).
+- **Changed.** Armour helps little: foes hit 50 % against skin, 35.5 % against Exotic; U2's power armour cut it to
+  12.5 % (u2 4.4, `MAIN.ASM:MonsterAttack`; here 4.6, `COMBAT.ASM:FoeAttack`). **Kept**: armour never reduces
+  damage.
+- **Changed.** Each foe hit is rolled from the monster's row plus the victim's maximum hit points' hundreds, plus
+  10/20/30 in dungeons/townes/castles and Ambrosia. U2 summed a turn's hits into one byte, kept a random subset of
+  its bits, doubled it in woods and added 100/200/300 in towns (u2 4.6, `MAIN.ASM:EndTurn`; here 4.6,
+  `COMBAT.ASM:FoeHurtPlayer`).
+- **Changed.** A foe dies at exactly 0 hit points; U2's monsters survived at 0 (u2 4.1; here 4.4,
+  `COMBAT.ASM:DamageFoe`).
+- **Removed.** Monsters below 15 HP fleeing and healing 1 a step (u2 4.5, `INPUT.ASM:MonsterStepToward`); U3's
+  creatures and foes always close in (here 4.6, 4.10).
+- **Changed.** Specials: paralysis and sleep (saved by boots, cloak, green idol) are gone; poison, dragon breath,
+  foe spells and theft of an unused weapon or armour are new. U2's thief stole a quest item (u2 4.10,
+  `EVENTS.ASM:SpellParalyzeLegs`, `ThiefStealItem`; here 4.6, 4.13, `COMBAT.ASM:FoePoison`, `FoeSteal`).
+- **New.** Dragons and pirate ships fire 3-cell bolts on the map; U2's only ranged monster was the spell-casting
+  wizard (u2 4.10; here 4.10, `WORLD.ASM:MonShoot`).
+- **Changed.** Spawning: 7/256 a turn, Sosaria only, kind `rnd(13) AND rnd(13)`; U2: 12.3 % on every outdoor map in
+  a fixed rotation (u2 4.9, `MAIN.ASM:SpawnMonster`; here 4.9, `WORLD.ASM:SpawnMonster`).
+- **Changed.** New monsters (skeleton, giant, pincher, dragon, man-o-war); U2's devil is now only one of the
+  balron's alternative names, which change with the map position (u2 4.9; here 4.12, `COMBAT.ASM:PrintFoeName`).
+- **Changed.** Any fight in a town makes every guard and Lord British hostile, and a guard can be bribed for 100
+  gold; U2's alarm came from a hit or a failed steal and could not be calmed (u2 4.1, 9.5,
+  `EVENTS.ASM:AlertTownGuards`; here 4.1, 9.4, `ACTIONS.ASM:CmdBribe`). Lord British cannot be harmed (here 4.11).
+
+### 16.4 Magic
+
+- **Changed.** Only spell-casting classes cast; in U2 anyone with a wand or staff could (u2 5.1,
+  `CMDAL.ASM:CmdCast`; here 5.1, `MAGIC.ASM:CastSpell`).
+- **New.** Magic points, regenerated up to a class limit from Intelligence or Wisdom; a spell costs 5 x its
+  letter's index (here 5.2, `PARTY.ASM:PartyUpkeep`).
+- **Removed.** Bought charges (five at a time from class-only shops), the wand or staff, and M)agic to ready a
+  spell (u2 5.1, 6.4, `SHOPS.ASM:ShopWizardSpells`; here 5.1).
+- **Changed.** 16 spells a school instead of 9, usable in fights, on the surface or underground as each allows;
+  U2's spells said "-FAILED!" outside towers and dungeons (u2 5.2; here 5.3, 5.4, `ITEMS.ASM:WizardSpellCmds`,
+  `ClericSpellCmds`).
+- **Kept**, renamed: light (Lorum, Dag Lorum), a level down or up (Dor Acron, Sur Acron), out to the surface
+  (Sequitu), a directed kill (Decorp), a bolt (Mittar), a teleport on the level (Lib Rec) **(inferred** pairing by
+  effect with U2's Light, ladders, Surface, Kill, Magic Missile, Blink**)** (u2 5.2; here 5.3, 5.4).
+- **Removed.** Passwall (u2 5.2). **New**: healing, curing and resurrection (Sanctu, Alcort, Surmandum, Anju
+  Sermani), spells against every foe, and the Peer map as a spell (here 5.4, 5.5, `MAGIC.ASM:HitAllMonsters`).
+
+### 16.5 Items and economy
+
+- **Changed.** Weapons and armour sell back at full price; in U2 nothing could be sold (u2 6.2; here 6.5,
+  `TOWNS.ASM:ShopWeapons`).
+- **Changed.** Prices are fixed tables; U2 derived every price from Intelligence + Charisma (u2 6.3,
+  `INPUT.ASM:CalcPrice`; here 6.2, `TEXT.ASM:WeaponPrices`).
+- **Kept**, changed: the counter's position picks the shop, now by the party's y AND 7 instead of the map quarter
+  and town type (u2 6.4, `SHOPS.ASM:ShopDispatch`; here 6.4, `ACTIONS.ASM:ShopCmds`).
+- **New.** Temples (cure, heal, resurrect, recall), the Guild (gems, keys, powders, torches) and a grocer selling by
+  the ration, where U2's food shop sold 100 at a time (u2 6.4, `SHOPS.ASM:ShopFood`; here 6.6,
+  `TOWNS.ASM:TempleHeal`, `ShopGuild`, `ShopGrocer`). **Kept**: the pub's paid tips and an oracle's verse per 100
+  gold, Radrion in U3 (u2 6.4, `SHOPS.ASM:ShopOracle`; here 6.6, `TOWNS.ASM:ShopRadrion`).
+- **Removed.** The 16 quest items (ring, wand, staff, boots, cloak, helm, three gems, ankh, skull key, brass button,
+  blue tassle, strange coin, green idol, tri-lithium) and tools (u2 6.1). U3 has gems, keys, powders, torches,
+  marks and cards (here 6.1).
+- **Changed.** Keys and torches are bought instead of taken from guards and fighters; a torch burns 255 turns, not
+  150 (u2 4.7, 5.4; here 6.1, 6.6). **Kept**: U)nlock looks only east and west (u2 9.6, `CMDMZ.ASM:CmdUnlock`;
+  here 7.9, `LOOP.ASM:CmdUnlock`).
+- **Changed.** Chests come from every fight and stand in towns, and may hold a trap that Dexterity may evade; U2's
+  outdoor loot was castle pick-ups and its chests, untrapped, were underground (u2 6.6, `CMDAL.ASM:CmdGet`; here
+  6.8, `DUNMOVE.ASM:CmdGetChest`, `EQUIP.ASM:ChestLoot`).
+- **Changed.** S)teal takes a chest behind any counter on a Dexterity roll; U2 stole food or arms in villages and
+  townes on coin flips. **Kept**: a failure may alarm the guards (u2 9.4, `CMDMZ.ASM:CmdSteal`; here 9.3,
+  `LOOP.ASM:CmdSteal`).
+- **New.** Gold, food and gear belong to each player; J)oin gold and H)and move them (here 10.2, 10.3,
+  `ITEMS.ASM:CmdJoinGold`, `HAND.ASM:HandEquip`).
+- **Removed.** O)ffer gold, which bought the quick sword, the ring, weapons and attributes (u2 9.2,
+  `CMDMZ.ASM:CmdOffer`); O is now O)ther (here 9.5).
+
+### 16.6 NPCs and conversation
+
+- **Kept.** T)ransact talks; each person has one fixed line and there are no keywords (u2 9.1; here 9.1,
+  `EQUIP.ASM:CmdTransact`). The lines now point to commands and places ("<Dig> up Exotics") (here 9.1).
+- **New.** O)ther words INSERT, DIG, SEARCH, BRIBE, PRAY, and a Y)ell that does something (EVOCARE); U2's Yell only
+  echoed (u2 14, `CMDMZ.ASM:CmdYell`; here 9.5, 13.3, `ACTIONS.ASM:CmdOther`, `CmdYell`).
+- **Changed.** One Lord British instead of hit-point-selling kings in three castles (u2 9.3; here 3.2, 9.4).
+
+### 16.7 Dungeons
+
+- **Changed.** Dungeons only: 8 levels of 16 x 16 that wrap, with a message per level; U2 had towers and dungeons
+  of 16 levels closed by outer walls (u2 8.1; here 8.1).
+- **Changed.** No monster walks the maze: an encounter starts a fight on the combat map; U2's two monsters a level
+  were seen, moved and struck in the 3D view (u2 8.4, `EVENTS.ASM:DungeonMonsterAttack`; here 8.4,
+  `DUNMOVE.ASM:DungeonTurnEnd`).
+- **New.** Fixed events: fountains, red hot rods (marks), trap cells, strange wind, gremlins (U2: a monster's
+  special), misty writing, the time vision (u2 8.4; here 8.5, `DUNEVENT.ASM:EventFountain`, `EventRod`).
+- **Changed.** Traps sit on fixed cells and hurt the party unless player 1 evades; U2 sprang one on any step at
+  level/256 and it killed without tools (u2 8.2, `DUNGEON.ASM:DungeonAdvance`; here 8.5, `DUNEVENT.ASM:EventTrap`).
+- **Kept.** The 3D view needs light and the dark changes nothing else (u2 8.3; here 8.3). **Changed**: 3 cells deep
+  instead of 7, with no monsters (u2 8.3, `VIEW3D.ASM:UpdateDungeonView`; here 8.7,
+  `dungeon/DUNGEON.ASM:DrawDungeonView`).
+- **Kept.** Doors are walked through forwards but block retreat, a dungeon is entered in the dark, and D)escend has
+  no limit (u2 7.2, 8.2, 8.6, `CMDAL.ASM:Ladder_LevelInc`; here 7.3, 8.2, 15.1).
+
+### 16.8 Time and food
+
+- **Kept.** No clock: every command, even a failed one, is a turn (u2 1.2; here 1.2). **Changed**: the idle pass
+  comes after 5 seconds of DOS time, not a CPU-dependent count of polls (u2 1.2, `MAIN.ASM:MainLoop`; here 1.2,
+  `EXDATA.ASM:ReadCommand`).
+- **Changed.** The upkeep eats 0.10 per player every turn on Sosaria and every 4th turn elsewhere; U2 charged per
+  step (0.19 on foot, 0.38 mounted, 0 by frigate) and per space-bar pass or dungeon turn (u2 11.1; here 11.1,
+  `PARTY.ASM:PartyUpkeep`). Starving costs 5 HP per upkeep instead of killing (u2 11.1; here 11.1).
+- **New.** Regeneration (1 HP per 10 upkeeps), poison, and the Dead and Ashes states; U2's statuses were paralysis,
+  sleep and time stop (u2 11.2, 11.3; here 11.1, 11.4).
+- **Changed.** A dead player stays to be raised; the program hangs only when all are out. U2 hung at its one
+  character's death. Both resume from the last save (u2 11.4, `MAIN.ASM:PlayerDies`; here 11.5,
+  `PARTY.ASM:CheckAllOut`).
+
+### 16.9 Quest and ending
+
+- **Changed.** The goal is to insert Love, Sol, Moons and Death into Exodus, left to right, with no fight, and the
+  victory text gives the move count (here 13.4, `ACTIONS.ASM:CmdInsert`, `ENDING.ASM:EndGame`); U2's was to kill
+  Minax by A)ttack (u2 13.1, 13.4, `ENDGAME.ASM:MinaxDead`).
+- **New.** Marks from rods, cards from searching the shrines, the Exotics dug up, the Silver Snake crossed by Yell
+  EVOCARE (here 13.1-13.3, `ACTIONS.ASM:CmdSearch`, `CmdDig`). **Removed**: the ring, Father Antos, Planet X (u2
+  13.2).
+- **Kept.** Force fields guard the end; the Mark of Force takes the ring's place (u2 13.2; here 7.2, 13.3).
+- **Changed.** In Castle Exodus only the Exotic weapon hits and only Exotic armour turns blows (here 13.3,
+  `COMBAT.ASM:AttackHit`); U2's Minax took any weapon but warped after each hit (u2 9.7).
+
+### 16.10 Interface and commands
+
+- **Changed.** Letters: H)and (was Hyperspace), J)oin gold (Jump), L)ook (Launch), M)odify order (Magic), O)ther
+  (Offer), P)eer (Pass), V)olume (View); Space passes (u2 14, `MAIN.ASM:DispatchCommand`; here 14,
+  `EXDATA.ASM:SurfaceKeys`).
+- **New.** Own command tables in the dungeon and in combat; in combat an unused letter costs no turn (here 4.2,
+  8.2). Every command asks which player acts (here 10.1).
+- **Changed.** The map window is 11 x 11 tiles and hides what lies behind forest, mountains and walls; U2 showed 20
+  x 10 tiles with no line of sight (u2 ENGINE.md 6, `MAPVIEW.ASM:UpdateMapView`; here ENGINE.md 6,
+  `VIEW.ASM:BuildView`).
+- **Kept.** Q)uit saves and play goes on, outdoors only (u2 14, `CMDMZ.ASM:CmdQuit`; here 14, `LOOP.ASM:CmdQuit`).
+- **Changed.** V)olume or Alt-S toggles sound (U2: Ctrl-S); U2's speed keys have no counterpart (u2 1.4,
+  `TEXTIO.ASM:ReadKey`; here 14, `LOOP.ASM:CmdVolume`) **(inferred:** no speed setting in this repository's
+  source**)**.
+
+---
+
+## 17. Open questions / unverified
 
 1. **Uniformity of the generator's top byte**: every probability here assumes it; the additive 128-bit generator
    was not tested statistically.
