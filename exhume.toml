@@ -1,0 +1,22 @@
+# Settings for tools/repocheck.py (Exhume's repocheck with additions). Exhume's own
+# tools/repocheck.py reads ban and allow from here too.
+[repocheck]
+# Ultima III's game data, besides the executables, objects, libraries and disk images repocheck
+# always bans (EXODUS.BIN, BOOTUP.BIN, the IMG pictures): maps, shapes and scenes (ULT) and
+# data tables (DAT). Saved games and dialogue exports are allowed: the owner decided they are
+# fine to publish (2026-12-11). The saved party and roster (PARTY.ULT, ROSTER.ULT) are let
+# through by allow.
+ban = ["ULT", "DAT"]
+# Game files without an extension, and anything exported from the game's data (regular
+# expressions on the path, case-insensitive).
+forbid = []
+# Paths exempt from the binary checks. The saved games, which the owner allows.
+allow = ['(^|/)(PARTY|ROSTER)\.ULT$']
+# Third-party code under its own licence and rules: not checked at all.
+skip = []
+# Copyright notices of software the repository must never hold (regular expressions, written so
+# that they do not match themselves): Microsoft's MASM and LINK, and Lattice C.
+notices = ['Microsoft[ ]Corporation', 'Microsoft[ ][(]R[)]', 'Lattice,?[ ]Inc']
+
+# Files that must never be committed under any name, by SHA-256 (none recorded yet).
+[repocheck.hashes]
