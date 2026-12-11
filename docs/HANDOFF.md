@@ -1,7 +1,9 @@
 # Handoff: Ultima III decompilation (u3-decompiled)
 
 State as of 2026-11-12: phases 0-6 of docs/PLAN.md done (phase 3 statically; the play test of a
-shifted build is still to do). Read this first, then docs/PLAN.md and docs/FORMATS.md.
+shifted build is still to do). Read this first, then docs/PLAN.md and docs/FORMATS.md. docs/ENGINE.md
+explains how the programs work, docs/MECHANICS.md the game rules, and
+docs/LESSONS-DECOMPILATION.md what the work taught.
 The sister projects `../u1-decompiled` and `../u2-decompiled` are the models for conventions
 and tools.
 
@@ -227,7 +229,7 @@ are the game's art). Highlights:
 | `tools/cands.py`, `tools/ptrtabs.py` | phase 3 surveys: immediates and operands that might be addresses; indexed word tables and what they point to |
 | `tools/dos.py`, `setup.py`, `fat12.py` | DOSBox runner and toolchain unpacking (from u2) |
 
-Git: `master`, local only.
+Git: `main`, on GitHub (KarlClinckspoor/u3-decompiled).
 
 ## Next steps
 

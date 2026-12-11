@@ -73,3 +73,5 @@ neither is set. The analysis tools need `capstone` (on Karl's machine:
 - `docs/MAP.md`: modules and routines; `docs/FORMATS.md`: data files; `docs/FINDINGS.md`: what the
   code revealed (mechanics, bugs, the protection removal)
 - `docs/PLAN.md`: the plan; `docs/HANDOFF.md`: state, findings and next steps
+- `docs/MECHANICS.md`: the game rules read from the source; `docs/ENGINE.md`: how the programs work;
+  `docs/LESSONS-DECOMPILATION.md`: what the work taught
